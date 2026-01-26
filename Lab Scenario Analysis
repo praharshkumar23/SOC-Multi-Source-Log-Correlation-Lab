@@ -1,128 +1,71 @@
-<h1 align="center">🔍 SOC Multi-Source Log Correlation Lab (Beginner-Friendly)</h1> <p align="center"> Step-by-step guide for freshers to correlate 4 log files and solve real SOC scenarios like brute force attacks and reconnaissance </p> <p align="center"> <img src="https://img.shields.io/badge/Level-Beginner-green" /> <img src="https://img.shields.io/badge/SOC-L1-blue" /> <img src="https://img.shields.io/badge/Logs-4%20Types-orange" /> <img src="https://img.shields.io/badge/SIEM-Splunk%2FELK-red" /> </p>
-📌 What You'll Learn (Fresher-Friendly)
-This lab teaches you EXACTLY what SOC Analysts do daily:
+# 🕵️ SOC Log Correlation Scenarios
 
-Read 4 different log files (Apache web, SSH login, Firewall blocks, App errors)
+**4 Real-World Scenarios** extracted from raw logs [raw_logs/](raw_logs/) for SIEM correlation training.
 
-Match timestamps + IPs across logs to find attackers
+---
 
-Build attack stories (recon → brute force → blocked)
+## Scenario 1: Successful User Login + Activity ✅
+**User:** `admin` | **IP:** `192.168.1.4`
 
-Separate real attacks from normal activity
+| Log Source | Timestamp     | Event                                      |
+|------------|---------------|--------------------------------------------|
+| firewall.log | 10:01:10 | ALLOW TCP 443 (HTTPS) from 192.168.1.4 [file:325] |
+| access.log | 10:01:15 | POST /login → **200 OK** [file:324] |
+| auth.log   | 10:01:15 | sshd: **Accepted password** admin@192.168.1.4 [file:327] |
+| access.log | 10:06:00 | POST /cart/add → **200 OK** |
+| access.log | 10:13:00 | POST /logout → **200 OK** |
 
-No prior experience needed! Follow step-by-step.
+**Classification:** Normal user workflow
 
-🎯 4 Real Scenarios (Solved for You)
-✅ Scenario 1: Normal User (192.168.1.4)
-text
-10:01:10 → Firewall: HTTPS allowed (port 443)
-10:01:15 → Web: POST /login → SUCCESS (200)  
-10:01:15 → SSH: admin login SUCCESS
-10:06:00 → Web: POST /cart/add → SUCCESS
-10:13:00 → Web: POST /logout → SUCCESS
-Result: ✅ Legitimate user shopping
+---
 
-⚠️ Scenario 2: App Bug (192.168.1.1)
-text
-10:07:30 → Web: GET /api/v1/user/123 → ERROR (500)
-10:07:30 → App: "API deprecated" + Java crash
-Result: ⚠️ Bug, not attack (send to developers)
+## Scenario 2: Internal Server Error ⚠️
+**IP:** `192.168.1.1` | **Time:** 10:07:30
 
-🚨 Scenario 3: Brute Force Attacker (10.0.0.6)
-text
-10:08:00 → Web: Scans /wp-login.php, /admin → 404s (RECON)
-10:15:10 → SSH: 12x "Failed password" for admin
-10:15:27 → Firewall: BLOCKED port 22 (fail2ban)
-Result: 🚨 BLOCK IP immediately
+| Log Source | Timestamp     | Event                                      |
+|------------|---------------|--------------------------------------------|
+| access.log | 10:07:30 | GET /api/v1/user/123 → **500 ERROR** [file:324] |
+| app_error.log | 10:07:30 | **WARN:** /api/v1/user/123 **deprecated** [file:326] |
+| app_error.log | 10:07:30 | **ERROR:** NullPointerException (user=123 not found) |
 
-🚨 Scenario 4: Recon Attacker (10.0.0.5)
-text
-10:03:30 → Firewall: BLOCK SSH port 22
-10:03:30 → Web: /admin/dashboard → FORBIDDEN (403)
-10:05:30 → SSH: Failed login as "visitor"
-Result: 🚨 BLOCK IP immediately
+**Classification:** Application bug → Dev ticket (False Positive)
 
-🛠️ Tools You'll Use (FREE)
-text
-📊 Any text editor (VS Code, Notepad++)
-🔍 Optional: Splunk Free, ELK Stack  
-📁 Files: raw_logs/ folder (already included)
-📂 Log Files Explained (Super Simple)
-Log File	What It Shows	Example Line
-access.log	Web requests	192.168.1.4 ... POST /login ... 200
-auth.log	Login attempts	Failed password for admin from 10.0.0.6
-firewall.log	Blocked connections	UFW BLOCK ... SRC=10.0.0.6 DPT=22
-app_error.log	App crashes	NullPointerException ... user/123
-⚙️ Step-by-Step Lab (Copy-Paste)
-Step 1: Open All 4 Files
-text
-File → Open → raw_logs/access.log
-File → Open → raw_logs/auth.log  
-File → Open → raw_logs/firewall.log
-File → Open → raw_logs/app_error.log
-Step 2: Find Attackers (5 Minutes)
-Search these IPs across ALL files:
+---
 
-text
-Ctrl+F → 10.0.0.5 → Jump between files
-Ctrl+F → 10.0.0.6 → Jump between files  
-Ctrl+F → 192.168.1.4 → Normal user
-Step 3: Build Timeline (Copy This)
-text
-10:03 → 10.0.0.5 attacks /admin + SSH BLOCK
-10:08 → 10.0.0.6 scans wp-login.php  
-10:15 → 10.0.0.6 brute forces SSH → BLOCKED
-🔍 Simple Search Queries (Any SIEM)
-Find Attackers:
-text
-# Copy-paste into Splunk/ELK search bar
-source_ip="10.0.0.6" OR source_ip="10.0.0.5"
-Brute Force Detection:
-text
-"Failed password" admin
-| stats count by source_ip 
-| sort -count
-Web Recon Detection:
-text
-"wp-login.php" OR "admin" 404
-| stats count by source_ip
-📈 Attack Story (What to Tell Interviewer)
-text
-"First 10.0.0.6 scanned admin pages (10:08).
-Then tried SSH brute force on admin account (10:15). 
-fail2ban automatically blocked them (10:15:27).
+## Scenario 3: Brute Force Attack 🚨 **HIGH PRIORITY**
+**Attacker:** `10.0.0.6` | **Target:** `admin`
 
-I correlated web logs + SSH logs + firewall logs by IP and timestamp."
-🚨 SOC Action Items (Real-World)
-text
-❌ BLOCK THESE IPs: 10.0.0.5, 10.0.0.6
-✅ Normal user: 192.168.1.4 (shopping flow)
-⚠️ Dev ticket: /api/v1/user/123 error
-📊 Baseline established: Normal = 200 OK responses
-✅ What You Learned (Resume Ready)
-text
-✅ Read 4 log formats (Apache, SSH, Firewall, Java)
-✅ Correlated by IP + timestamp across sources  
-✅ Separated attacks from bugs/false positives
-✅ Built complete attack timeline (12 minutes)
-✅ Ready for SOC L1 interviews!
-💼 Interview Questions You'll Answer
-Q: "How do you investigate brute force?"
+| Log Source | Timestamp     | Event                                      |
+|------------|---------------|--------------------------------------------|
+| access.log | 10:08:00-02 | **Recon scan:** /wp-login.php, /admin → **404s** [file:324] |
+| auth.log   | 10:15:10-25 | **12x Failed password** attempts (admin) [file:327] |
+| firewall.log | 10:15:20 | **UFW REJECT** port 22 (fail2ban) [file:325] |
+| firewall.log | 10:41:00 | **UFW BLOCK** continued attempts |
 
-text
-A: "Search auth.log for 'Failed password'. 
-   Correlate source IP with access.log for recon. 
-   Check firewall.log for blocks. Timeline = 10:08→10:15."
-🚀 Next Steps (Easy)
-Practice: Search 10.0.0.6 in all 4 files now
+**MITRE:** TA0007 (Discovery) + T1110 (Brute Force)
 
-Screenshot: Take timeline picture → LinkedIn
+---
 
-Resume: Add "SOC Log Correlation Lab" project
+## Scenario 4: Unauthorized Access 🚨
+**Attacker:** `10.0.0.5`
 
-Interview: Walk through this EXACT analysis
+| Log Source | Timestamp     | Event                                      |
+|------------|---------------|--------------------------------------------|
+| firewall.log | 10:03:30 | **UFW BLOCK** port 22 (SSH) [file:325] |
+| access.log | 10:03:30 | GET /admin/dashboard → **403 Forbidden** [file:324] |
+| auth.log   | 10:05:30 | Failed login `visitor` [file:327] |
 
-⭐ Star this repo if it helped your SOC journey!
+**MITRE:** TA0007 (Discovery)
 
-Praharsh Kumar | SOC Analyst | Lucknow, UP
-CTIGA Certified | LinkedIn
+---
+
+## 🔍 SIEM Correlation Query
+```spl
+# Multi-vector attack detection
+index=* (source_ip IN ("10.0.0.5","10.0.0.6")) 
+| eval event_type=case(
+    match(_raw,"wp-login|admin"),"RECON",
+    match(_raw,"Failed password"),"BRUTE_FORCE", 
+    match(_raw,"UFW.*REJECT|BLOCK"),"FIREWALL_BLOCK"
+)
+| timechart span=1m count by event_type
