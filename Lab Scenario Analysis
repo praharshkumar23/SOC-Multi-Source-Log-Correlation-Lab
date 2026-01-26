@@ -1,0 +1,43 @@
+This document outlines the correlated events across the generated log files (access.log, auth.log, app_error.log, and firewall.log). These correlations can be used to build a comprehensive story of user and system activities for your log analysis course.
+
+Scenario 1: Successful User Login and Activity
+User: admin
+IP Address: 192.168.1.4
+Firewall Log (firewall.log):
+Dec 30 10:01:10: The firewall allows TCP traffic on port 443 (HTTPS) from 192.168.1.4. This could be the user accessing the web application's login page.
+Access Log (access.log):
+30/Dec/2025:10:01:15: A POST request is made to /login from 192.168.1.4. This is the user submitting their login credentials. The request is successful (HTTP 200).
+Authentication Log (auth.log):
+Dec 30 10:01:15: A successful sshd password acceptance for user admin from 192.168.1.4 is logged. This confirms the successful login attempt seen in the access log.
+Access Log (access.log):
+30/Dec/2025:10:06:00: The same IP 192.168.1.4 performs a POST to /cart/add, indicating the logged-in user is now interacting with the application.
+30/Dec/2025:10:13:00: The same IP performs a POST to /logout.
+Scenario 2: Internal Server Error
+User IP: 192.168.1.1
+Event Time: Around 10:07:30
+Access Log (access.log):
+30/Dec/2025:10:07:30: A GET request to /api/v1/user/123 from 192.168.1.1 results in an HTTP 500 "Internal Server Error". This tells us something went wrong on the server side.
+Application Error Log (app_error.log):
+2025-12-30 10:07:30,111: The application logs a WARN that the endpoint /api/v1/user/123 is deprecated.
+2025-12-30 10:07:30,112: Immediately after, an ERROR is logged with a full Java NullPointerException stack trace. The error message "Critical error processing request for user 123. User data not found" directly correlates with the API call from the access log. This gives the root cause of the HTTP 500 error.
+Scenario 3: Blocked Malicious Activity / Brute-Force attempt
+Attacker IP: 10.0.0.6
+Target: admin user account, various admin pages.
+Access Log (access.log):
+30/Dec/2025:10:08:00 - 10:08:02: IP 10.0.0.6 scans for common web administration pages (/wp-login.php, /administrator/index.php, etc.) and receives HTTP 404 "Not Found" errors. This is a classic reconnaissance pattern.
+Authentication Log (auth.log):
+Dec 30 10:15:10 - 10:15:27: The same IP 10.0.0.6 makes multiple Failed password attempts for the admin user via sshd. This is a clear brute-force attack.
+Dec 30 10:15:27: The system disconnects the user.
+Firewall Log (firewall.log):
+Dec 30 10:15:20: The firewall logs a REJECT action for traffic from 10.0.0.6 on port 22 (SSH), likely as a result of a security policy (like fail2ban) automatically blocking the IP after repeated failed logins.
+The firewall also blocks diğer login attempts from the same IP at 10:08:00 on port 23 (telnet) and at 10:41:00 on port 22 (SSH).
+Scenario 4: Unauthorized Access Attempt
+Attacker IP: 10.0.0.5
+Target: /admin/dashboard
+Firewall Log (firewall.log):
+Dec 30 10:03:30: The firewall BLOCKs traffic from 10.0.0.5 attempting to connect to port 22 (SSH).
+Access Log (access.log):
+30/Dec/2025:10:03:30: IP 10.0.0.5 attempts to GET /admin/dashboard and receives an HTTP 403 "Forbidden" error. This indicates the web server is configured to deny access to this resource from that IP.
+Authentication Log (auth.log):
+Dec 30 10:05:30: The same IP 10.0.0.5 tries to log in via SSH as visitor and fails.
+These scenarios provide a clear path for students to follow, starting from one log file and pivoting to others to get a complete picture of the events.
