@@ -1,43 +1,128 @@
-This document outlines the correlated events across the generated log files (access.log, auth.log, app_error.log, and firewall.log). These correlations can be used to build a comprehensive story of user and system activities for your log analysis course.
+<h1 align="center">🔍 SOC Multi-Source Log Correlation Lab (Beginner-Friendly)</h1> <p align="center"> Step-by-step guide for freshers to correlate 4 log files and solve real SOC scenarios like brute force attacks and reconnaissance </p> <p align="center"> <img src="https://img.shields.io/badge/Level-Beginner-green" /> <img src="https://img.shields.io/badge/SOC-L1-blue" /> <img src="https://img.shields.io/badge/Logs-4%20Types-orange" /> <img src="https://img.shields.io/badge/SIEM-Splunk%2FELK-red" /> </p>
+📌 What You'll Learn (Fresher-Friendly)
+This lab teaches you EXACTLY what SOC Analysts do daily:
 
-Scenario 1: Successful User Login and Activity
-User: admin
-IP Address: 192.168.1.4
-Firewall Log (firewall.log):
-Dec 30 10:01:10: The firewall allows TCP traffic on port 443 (HTTPS) from 192.168.1.4. This could be the user accessing the web application's login page.
-Access Log (access.log):
-30/Dec/2025:10:01:15: A POST request is made to /login from 192.168.1.4. This is the user submitting their login credentials. The request is successful (HTTP 200).
-Authentication Log (auth.log):
-Dec 30 10:01:15: A successful sshd password acceptance for user admin from 192.168.1.4 is logged. This confirms the successful login attempt seen in the access log.
-Access Log (access.log):
-30/Dec/2025:10:06:00: The same IP 192.168.1.4 performs a POST to /cart/add, indicating the logged-in user is now interacting with the application.
-30/Dec/2025:10:13:00: The same IP performs a POST to /logout.
-Scenario 2: Internal Server Error
-User IP: 192.168.1.1
-Event Time: Around 10:07:30
-Access Log (access.log):
-30/Dec/2025:10:07:30: A GET request to /api/v1/user/123 from 192.168.1.1 results in an HTTP 500 "Internal Server Error". This tells us something went wrong on the server side.
-Application Error Log (app_error.log):
-2025-12-30 10:07:30,111: The application logs a WARN that the endpoint /api/v1/user/123 is deprecated.
-2025-12-30 10:07:30,112: Immediately after, an ERROR is logged with a full Java NullPointerException stack trace. The error message "Critical error processing request for user 123. User data not found" directly correlates with the API call from the access log. This gives the root cause of the HTTP 500 error.
-Scenario 3: Blocked Malicious Activity / Brute-Force attempt
-Attacker IP: 10.0.0.6
-Target: admin user account, various admin pages.
-Access Log (access.log):
-30/Dec/2025:10:08:00 - 10:08:02: IP 10.0.0.6 scans for common web administration pages (/wp-login.php, /administrator/index.php, etc.) and receives HTTP 404 "Not Found" errors. This is a classic reconnaissance pattern.
-Authentication Log (auth.log):
-Dec 30 10:15:10 - 10:15:27: The same IP 10.0.0.6 makes multiple Failed password attempts for the admin user via sshd. This is a clear brute-force attack.
-Dec 30 10:15:27: The system disconnects the user.
-Firewall Log (firewall.log):
-Dec 30 10:15:20: The firewall logs a REJECT action for traffic from 10.0.0.6 on port 22 (SSH), likely as a result of a security policy (like fail2ban) automatically blocking the IP after repeated failed logins.
-The firewall also blocks diğer login attempts from the same IP at 10:08:00 on port 23 (telnet) and at 10:41:00 on port 22 (SSH).
-Scenario 4: Unauthorized Access Attempt
-Attacker IP: 10.0.0.5
-Target: /admin/dashboard
-Firewall Log (firewall.log):
-Dec 30 10:03:30: The firewall BLOCKs traffic from 10.0.0.5 attempting to connect to port 22 (SSH).
-Access Log (access.log):
-30/Dec/2025:10:03:30: IP 10.0.0.5 attempts to GET /admin/dashboard and receives an HTTP 403 "Forbidden" error. This indicates the web server is configured to deny access to this resource from that IP.
-Authentication Log (auth.log):
-Dec 30 10:05:30: The same IP 10.0.0.5 tries to log in via SSH as visitor and fails.
-These scenarios provide a clear path for students to follow, starting from one log file and pivoting to others to get a complete picture of the events.
+Read 4 different log files (Apache web, SSH login, Firewall blocks, App errors)
+
+Match timestamps + IPs across logs to find attackers
+
+Build attack stories (recon → brute force → blocked)
+
+Separate real attacks from normal activity
+
+No prior experience needed! Follow step-by-step.
+
+🎯 4 Real Scenarios (Solved for You)
+✅ Scenario 1: Normal User (192.168.1.4)
+text
+10:01:10 → Firewall: HTTPS allowed (port 443)
+10:01:15 → Web: POST /login → SUCCESS (200)  
+10:01:15 → SSH: admin login SUCCESS
+10:06:00 → Web: POST /cart/add → SUCCESS
+10:13:00 → Web: POST /logout → SUCCESS
+Result: ✅ Legitimate user shopping
+
+⚠️ Scenario 2: App Bug (192.168.1.1)
+text
+10:07:30 → Web: GET /api/v1/user/123 → ERROR (500)
+10:07:30 → App: "API deprecated" + Java crash
+Result: ⚠️ Bug, not attack (send to developers)
+
+🚨 Scenario 3: Brute Force Attacker (10.0.0.6)
+text
+10:08:00 → Web: Scans /wp-login.php, /admin → 404s (RECON)
+10:15:10 → SSH: 12x "Failed password" for admin
+10:15:27 → Firewall: BLOCKED port 22 (fail2ban)
+Result: 🚨 BLOCK IP immediately
+
+🚨 Scenario 4: Recon Attacker (10.0.0.5)
+text
+10:03:30 → Firewall: BLOCK SSH port 22
+10:03:30 → Web: /admin/dashboard → FORBIDDEN (403)
+10:05:30 → SSH: Failed login as "visitor"
+Result: 🚨 BLOCK IP immediately
+
+🛠️ Tools You'll Use (FREE)
+text
+📊 Any text editor (VS Code, Notepad++)
+🔍 Optional: Splunk Free, ELK Stack  
+📁 Files: raw_logs/ folder (already included)
+📂 Log Files Explained (Super Simple)
+Log File	What It Shows	Example Line
+access.log	Web requests	192.168.1.4 ... POST /login ... 200
+auth.log	Login attempts	Failed password for admin from 10.0.0.6
+firewall.log	Blocked connections	UFW BLOCK ... SRC=10.0.0.6 DPT=22
+app_error.log	App crashes	NullPointerException ... user/123
+⚙️ Step-by-Step Lab (Copy-Paste)
+Step 1: Open All 4 Files
+text
+File → Open → raw_logs/access.log
+File → Open → raw_logs/auth.log  
+File → Open → raw_logs/firewall.log
+File → Open → raw_logs/app_error.log
+Step 2: Find Attackers (5 Minutes)
+Search these IPs across ALL files:
+
+text
+Ctrl+F → 10.0.0.5 → Jump between files
+Ctrl+F → 10.0.0.6 → Jump between files  
+Ctrl+F → 192.168.1.4 → Normal user
+Step 3: Build Timeline (Copy This)
+text
+10:03 → 10.0.0.5 attacks /admin + SSH BLOCK
+10:08 → 10.0.0.6 scans wp-login.php  
+10:15 → 10.0.0.6 brute forces SSH → BLOCKED
+🔍 Simple Search Queries (Any SIEM)
+Find Attackers:
+text
+# Copy-paste into Splunk/ELK search bar
+source_ip="10.0.0.6" OR source_ip="10.0.0.5"
+Brute Force Detection:
+text
+"Failed password" admin
+| stats count by source_ip 
+| sort -count
+Web Recon Detection:
+text
+"wp-login.php" OR "admin" 404
+| stats count by source_ip
+📈 Attack Story (What to Tell Interviewer)
+text
+"First 10.0.0.6 scanned admin pages (10:08).
+Then tried SSH brute force on admin account (10:15). 
+fail2ban automatically blocked them (10:15:27).
+
+I correlated web logs + SSH logs + firewall logs by IP and timestamp."
+🚨 SOC Action Items (Real-World)
+text
+❌ BLOCK THESE IPs: 10.0.0.5, 10.0.0.6
+✅ Normal user: 192.168.1.4 (shopping flow)
+⚠️ Dev ticket: /api/v1/user/123 error
+📊 Baseline established: Normal = 200 OK responses
+✅ What You Learned (Resume Ready)
+text
+✅ Read 4 log formats (Apache, SSH, Firewall, Java)
+✅ Correlated by IP + timestamp across sources  
+✅ Separated attacks from bugs/false positives
+✅ Built complete attack timeline (12 minutes)
+✅ Ready for SOC L1 interviews!
+💼 Interview Questions You'll Answer
+Q: "How do you investigate brute force?"
+
+text
+A: "Search auth.log for 'Failed password'. 
+   Correlate source IP with access.log for recon. 
+   Check firewall.log for blocks. Timeline = 10:08→10:15."
+🚀 Next Steps (Easy)
+Practice: Search 10.0.0.6 in all 4 files now
+
+Screenshot: Take timeline picture → LinkedIn
+
+Resume: Add "SOC Log Correlation Lab" project
+
+Interview: Walk through this EXACT analysis
+
+⭐ Star this repo if it helped your SOC journey!
+
+Praharsh Kumar | SOC Analyst | Lucknow, UP
+CTIGA Certified | LinkedIn
