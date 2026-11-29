@@ -184,3 +184,43 @@ index=soc_lab status_code=500
 
 **Praharsh Kumar** | Cybersecurity Analyst | Lucknow, UP  
 [LinkedIn](https://linkedin.com/in/praharshkumar23) | CTIGA Certified
+
+
+## Beginner-Friendly Terms & Investigation Guide
+
+| Term | Plain-English meaning |
+|---|---|
+| **Log source** | A system or application that records activity, such as a web server, Linux host, firewall, or application. |
+| **Apache access log** | A web server record that commonly includes the client IP, request path, time, HTTP method, and response status. |
+| **SSH authentication log** | A record of attempts to sign in to a Linux system through SSH. |
+| **UFW** | Uncomplicated Firewall — a Linux firewall tool that records or controls allowed and blocked network traffic. |
+| **Log correlation** | Connecting related events from different systems using common details such as IP address, account, timestamp, or host. |
+| **Reconnaissance** | Activity where someone gathers information about a target, for example by checking web pages or scanning ports. |
+| **Brute force** | Repeated password or credential attempts intended to gain access. |
+| **Fail2ban** | A defensive tool that can temporarily block an IP after repeated suspicious authentication failures. |
+| **Attack timeline** | Events placed in time order so an analyst can understand what happened first and what followed. |
+| **IOC** | An Indicator of Compromise, such as a suspicious IP or domain that may help identify related activity. |
+| **MITRE ATT&CK tactic** | The attacker's goal, such as Discovery. |
+| **MITRE ATT&CK technique** | The method used to achieve a goal, such as Brute Force (T1110). |
+| **False positive** | A suspicious-looking event that is actually benign or unrelated to an attack. |
+
+### How to investigate the correlated events
+
+1. Check that all log sources use compatible timestamps and that the Splunk time range is correct.
+2. Identify the same source IP, account, or host across the different logs.
+3. Put the related events in chronological order.
+4. Confirm whether firewall blocks or application errors occurred before or after the suspicious activity.
+5. Document the evidence and uncertainty. Do not treat a shared IP address alone as proof that all events belong to the same attacker.
+
+**Lab note:** The IPs and attack sequence in this project are scenario data. They demonstrate a correlation method, not activity from a real production network.
+
+
+---
+
+## Maintainer & Learning Notes
+
+Maintained by **Praharsh Kumar** as part of an entry-level cybersecurity and technical learning portfolio. This README is written to help beginners understand the purpose of the project and the terms used in it.
+
+When reusing any dataset, screenshot, sample log, code, or other third-party material, keep the original author's credit and follow the source project's license. Existing source references in this README are retained.
+
+[GitHub](https://github.com/praharshkumar23) · [LinkedIn](https://www.linkedin.com/in/praharshkumar23)
