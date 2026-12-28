@@ -1,99 +1,249 @@
-# SOC Multi-Source Log Correlation Lab
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=2563EB&center=true&vCenter=true&width=780&lines=Multi-Source+Log+Correlation;Timeline+Reconstruction;SOC+Investigation+Lab" alt="Animated project tagline" />
+</p>
+
+<h1 align="center">🔍 SOC Multi-Source Log Correlation Lab</h1>
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=2563EB&center=true&vCenter=true&width=780&lines=Correlate+Across+Log+Sources;Reconstruct+Investigation+Timelines;Document+Evidence+and+Decisions" alt="Animated project tagline" />
+  Hands-on SOC lab correlating Apache Access, SSH Auth, Firewall UFW, and Application logs to detect brute force + reconnaissance attacks
 </p>
 
 <p align="center">
-  <img alt="SIEM" src="https://img.shields.io/badge/SIEM-Splunk-000000?logo=splunk" />
-  <img alt="Sources" src="https://img.shields.io/badge/Sources-4-blue" />
-  <img alt="Records" src="https://img.shields.io/badge/Sample-127%20log%20lines-2F855A" />
+  <img src="https://img.shields.io/badge/SIEM-Splunk%2FQRadar-blue" />
+  <img src="https://img.shields.io/badge/Logs-Apache%2C%20SSH%2C%20UFW-green" />
+  <img src="https://img.shields.io/badge/ATT%26CK-TA0007%2CT1110-red" />
+  <img src="https://img.shields.io/badge/Language-SPL-orange" />
 </p>
 
-A small SOC investigation lab for pivoting across Apache access, Linux authentication, UFW firewall and application-error logs. The aim is to practise timeline reconstruction and distinguish security-relevant activity from routine application faults.
+***
 
-This repository contains four sample log files and a scenario analysis document. It is a controlled learning exercise, not evidence from a production incident.
+## Quick Navigation
 
-## Repository contents
+- [Project Overview](#project-overview)
+- [Learning Objectives](#learning-objectives)
+- [Tools & Technologies](#tools-technologies)
+- [Dataset Details](#dataset-details)
+- [Lab Setup & Data Ingestion](#lab-setup-data-ingestion)
+- [Analysis Tasks & SPL Queries](#analysis-tasks-spl-queries)
+- [Attack Timeline Visualization](#attack-timeline-visualization)
+- [Extracted IOCs](#extracted-iocs)
+- [SOC Action Items](#soc-action-items)
+- [Key Findings](#key-findings)
+- [Skills Demonstrated](#skills-demonstrated)
+- [Future Enhancements](#future-enhancements)
+- [Beginner-Friendly Terms & Investigation Guide](#beginner-friendly-terms-investigation-guide)
+- [Maintainer & Learning Notes](#maintainer-learning-notes)
 
-| File | Source | Sample lines |
-|---|---|---:|
-| [access.log](access.log) | Apache access | 29 |
-| [auth.log](auth.log) | Linux SSH authentication | 34 |
-| [firewall.log](firewall.log) | UFW firewall | 16 |
-| [app_error.log](app_error.log) | Application logs | 48 |
-| [Lab-Scenario-Analysis.md](Lab-Scenario-Analysis.md) | Scenario notes and investigation conclusions | — |
+## 📌 Project Overview
 
-The four log files contain 127 non-empty lines in total.
+This project demonstrates **multi-source log correlation** across **4 log types** (Apache Access, SSH Authentication, UFW Firewall, Java Application) to build **attack timelines** and extract **actionable IOCs** for SOC triage.
 
-## Investigation scenarios
+**Real SOC Scenario:** Detect multi-vector attacks combining web reconnaissance → SSH brute force → automated firewall blocking (fail2ban).
 
-The scenario document walks through four cases:
-
-1. A normal user session observed across firewall, web and SSH logs.
-2. An HTTP 500 response traced to an application exception — a benign explanation rather than automatically a security incident.
-3. Web reconnaissance followed by SSH authentication attempts and firewall blocking.
-4. An unauthorised administrative-access attempt requiring cross-source review.
-
-See [Lab Scenario Analysis](Lab-Scenario-Analysis.md) for the event-by-event notes.
-
-## Quick start in Splunk
-
-1. Open **Settings → Add Data → Upload**.
-2. Upload each of the four files into a test index named `soc_lab`.
-3. Keep the file source names distinct. Use appropriate sourcetypes for Apache access, Linux authentication, UFW and application logs.
-4. Confirm that events are arriving and inspect field extraction before running correlation searches.
-
-First-pass ingestion check:
-
-```spl
-index=soc_lab
-| stats count by source sourcetype
-| sort - count
+**Key Attackers Identified:**
+```
+10.0.0.5 → Admin dashboard scan + SSH block (TA0007 Discovery)
+10.0.0.6 → wp-login.php recon → SSH brute force ×12 → fail2ban BLOCK (T1110)
 ```
 
-## Investigation searches
+***
 
-### 1. Search for one indicator across sources
+## 🎯 Learning Objectives
 
-```spl
-index=soc_lab "<IP_ADDRESS>"
-| sort 0 _time
-| table _time source sourcetype host _raw
+Master SOC skills including:
+
+- Multi-source log correlation (web + auth + firewall + app)
+- Attack timeline reconstruction across disparate formats
+- False positive filtering (app errors vs security incidents)
+- IOC extraction with MITRE ATT&CK mapping
+- SIEM correlation rule development
+
+***
+
+## 🛠️ Tools & Technologies
+
+```
+📊 SIEM:     Splunk, QRadar, ELK
+📜 Logs:     Apache Access, SSHD Auth, UFW Firewall, Java App
+🔍 Language: SPL (Splunk), KQL (Sentinel)
+🛡️ Framework: MITRE ATT&CK (TA0007, T1110)
 ```
 
-Replace `<IP_ADDRESS>` with an address found in the sample. This raw-event pivot avoids assuming that all four source formats use the same field name.
+***
 
-### 2. Review the timeline
+## 📂 Dataset Details
 
-```spl
-index=soc_lab earliest="12/30/2025:10:00:00" latest="12/30/2025:10:45:00"
-| sort 0 _time
-| table _time source sourcetype _raw
+**4 Raw Log Files** (`raw_logs/` folder):
+
+| Log File | Source | Key Fields | Security Value |
+|----------|--------|------------|---------------|
+| `access.log` | Apache | IP, timestamp, method, path, status | Web recon, errors  [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/82549711/b2b83360-fbbb-4189-9b20-7a92c96fa09b/access.log) |
+| `auth.log` | SSHD | timestamp, user, IP, success/fail | Brute force detection  [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/82549711/f0ca9fc8-4208-4d4e-a87a-1ee0b2c302f0/auth.log) |
+| `firewall.log` | UFW | timestamp, IP, port, ALLOW/BLOCK | Fail2ban auto-blocks  [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/82549711/d6ad936d-9845-4761-a840-c0b00b9f4014/firewall.log) |
+| `app_error.log` | Java | timestamp, stack trace, endpoint | False positive filtering  [ppl-ai-file-upload.s3.amazonaws](https://ppl-ai-file-upload.s3.amazonaws.com/web/direct-files/attachments/82549711/5a6bf875-2dcf-47df-b2b2-8ad6832406cd/app_error.log) |
+
+***
+
+> **Dataset scope:** The four committed sample files contain 127 non-empty log lines in total: 29 Apache access, 34 Linux authentication, 16 UFW firewall and 48 application-log lines. The IP addresses and attack sequence are scenario data for practising correlation, not observed activity from a production network.
+
+## ⚙️ Lab Setup & Data Ingestion
+
+### Step 1: Upload All 4 Logs
+
+```
+Splunk → Settings → Add Data → Upload
+Indexes: soc_lab (recommended)
+Source Types: 
+  - access_log → apache:access_combined
+  - auth_log → linux:syslog  
+  - firewall_log → linux:ufw
+  - app_error → java:app_error
 ```
 
-Use the actual event timezone and the time picker in your environment. The example window is based on the timestamps in the included scenario notes.
+### Step 2: Verify Ingestion
+```spl
+index=soc_lab | stats count by source,sourcetype | sort -count
+```
 
-## Analyst workflow
+***
 
-1. Confirm that all four sources are indexed separately.
-2. Identify the time window and relevant client or source address.
-3. Pivot across the raw events and check whether the sequence is consistent between sources.
-4. Distinguish a firewall block from a successful authentication or application action.
-5. Investigate benign explanations such as an application exception or normal user workflow.
-6. Write the timeline, supporting and contradictory evidence, conclusion and next action.
+## 🔍 Analysis Tasks & SPL Queries
 
-## Scope and limitations
+### 🔹 Task 1: Multi-Vector Attack Correlation
+**Detect IPs attacking web + SSH simultaneously**
 
-- The included data is a small scenario dataset, not continuous telemetry.
-- Field extraction depends on the sourcetype and parsing configuration used during ingestion.
-- IP and timestamp correlation is a starting point. Shared gateways, NAT, proxies and clock differences can create misleading associations.
-- The scenario notes are illustrative findings for this dataset; do not describe them as production incident results.
-- No saved dashboard XML, automated alert configuration or live Splunk deployment is included in this repository.
+```spl
+index=soc_lab (source_ip IN ("10.0.0.5","10.0.0.6")) 
+| eval event_type=case(
+    match(_raw,"wp-login|admin"),"WEB_RECON",
+    match(_raw,"Failed password"),"SSH_BRUTE", 
+    match(_raw,"UFW.*REJECT|BLOCK"),"FIREWALL_BLOCK"
+)
+| timechart span=1m count by event_type
+```
 
-## References
+### 🔹 Task 2: Attack Timeline (10:00-10:41)
+```spl
+index=soc_lab 
+| where source_ip IN ("10.0.0.5","10.0.0.6")
+| eval time_str=strftime(_time,"%H:%M:%S")
+| table time_str,source_ip,event_type,status_code
+| sort _time
+```
 
-- [Splunk Search Reference](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/WhatsInThisManual)
-- [MITRE ATT&CK](https://attack.mitre.org/)
+### 🔹 Task 3: False Positive Filtering
+```spl
+index=soc_lab status_code=500 
+| join type=inner timestamp [search index=soc_lab "NullPointerException"]
+| table source_ip, status_code, error_message
+```
 
-Maintained by [Praharsh Kumar](https://github.com/praharshkumar23) as a multi-source SOC investigation exercise.
+***
+
+## 📈 Attack Timeline Visualization
+
+```
+10:03:30 → 10.0.0.5 → /admin/dashboard [403] + SSH BLOCK (port 22)
+10:08:00 → 10.0.0.6 → Recon: /wp-login.php → 404s (TA0007)
+10:15:10 → 10.0.0.6 → SSH brute force: admin ×12 failures (T1110)  
+10:15:27 → fail2ban → UFW REJECT port 22 → BLOCKED
+```
+
+## 📊 Extracted IOCs
+
+| Threat Actor | IP | MITRE ATT&CK | TTPs | Status |
+|--------------|----|--------------|------|--------|
+| Attacker 1 | 10.0.0.5 | **TA0007** | Admin recon + SSH | BLOCKED |
+| Attacker 2 | 10.0.0.6 | **T1110** | Recon + Brute Force | BLOCKED |
+
+***
+
+## 🚨 SOC Action Items
+
+```
+✅ HIGH: Block 10.0.0.5, 10.0.0.6 (permanent)
+✅ MED:  Monitor masscan scanner activity  
+✅ LOW:  Dev ticket for /api/v1/user/123 (500 error)
+✅ INFO: Normal user 192.168.1.4 workflow validated
+```
+
+***
+
+## ✅ Key Findings
+
+* **Detected 2x multi-vector attackers** (web + SSH)
+* **Correlated 4x log sources** into attack timelines
+* **Filtered false positives** (app errors vs security)
+* **Mapped MITRE ATT&CK** techniques accurately
+* **Built lab correlation searches** for investigation practice
+
+***
+
+## 💼 Skills Demonstrated
+
+- **Multi-source log correlation** (Apache + Syslog + UFW + Java)
+- **Attack timeline reconstruction** (12-min attack chain)
+- **IOC extraction** + threat classification
+- **False positive analysis** + prioritization
+- **SIEM query development** (SPL, KQL)
+
+**Perfect for SOC L1, Threat Hunter, SIEM Engineer roles**
+
+***
+
+## 🚀 Future Enhancements
+
+* Python log parser for automated correlation
+* Jupyter notebook with attack timeline visualization
+* GeoIP enrichment for attacker IPs
+* Automated alerting workflow
+* Sigma rule conversion
+
+***
+
+⭐ *If you found this SOC lab useful, consider starring the repository!*
+
+***
+
+**Praharsh Kumar** | Cybersecurity Analyst | Lucknow, UP  
+[LinkedIn](https://linkedin.com/in/praharshkumar23) | CTIGA Certified
+
+
+## Beginner-Friendly Terms & Investigation Guide
+
+| Term | Plain-English meaning |
+|---|---|
+| **Log source** | A system or application that records activity, such as a web server, Linux host, firewall, or application. |
+| **Apache access log** | A web server record that commonly includes the client IP, request path, time, HTTP method, and response status. |
+| **SSH authentication log** | A record of attempts to sign in to a Linux system through SSH. |
+| **UFW** | Uncomplicated Firewall — a Linux firewall tool that records or controls allowed and blocked network traffic. |
+| **Log correlation** | Connecting related events from different systems using common details such as IP address, account, timestamp, or host. |
+| **Reconnaissance** | Activity where someone gathers information about a target, for example by checking web pages or scanning ports. |
+| **Brute force** | Repeated password or credential attempts intended to gain access. |
+| **Fail2ban** | A defensive tool that can temporarily block an IP after repeated suspicious authentication failures. |
+| **Attack timeline** | Events placed in time order so an analyst can understand what happened first and what followed. |
+| **IOC** | An Indicator of Compromise, such as a suspicious IP or domain that may help identify related activity. |
+| **MITRE ATT&CK tactic** | The attacker's goal, such as Discovery. |
+| **MITRE ATT&CK technique** | The method used to achieve a goal, such as Brute Force (T1110). |
+| **False positive** | A suspicious-looking event that is actually benign or unrelated to an attack. |
+
+### How to investigate the correlated events
+
+1. Check that all log sources use compatible timestamps and that the Splunk time range is correct.
+2. Identify the same source IP, account, or host across the different logs.
+3. Put the related events in chronological order.
+4. Confirm whether firewall blocks or application errors occurred before or after the suspicious activity.
+5. Document the evidence and uncertainty. Do not treat a shared IP address alone as proof that all events belong to the same attacker.
+
+**Lab note:** The IPs and attack sequence in this project are scenario data. They demonstrate a correlation method, not activity from a real production network.
+
+
+---
+
+## Maintainer & Learning Notes
+
+Maintained by **Praharsh Kumar** as part of an entry-level cybersecurity and technical learning portfolio. This README is written to help beginners understand the purpose of the project and the terms used in it.
+
+When reusing any dataset, screenshot, sample log, code, or other third-party material, keep the original author's credit and follow the source project's license. Existing source references in this README are retained.
+
+[GitHub](https://github.com/praharshkumar23) · [LinkedIn](https://www.linkedin.com/in/praharshkumar23)
