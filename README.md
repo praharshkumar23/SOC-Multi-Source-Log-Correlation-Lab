@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  ![SIEM](https://img.shields.io/badge/SIEM-Splunk-000000?logo=splunk)
-  ![Sources](https://img.shields.io/badge/Sources-4-blue)
-  ![Records](https://img.shields.io/badge/Sample-127%20log%20lines-2F855A)
+  <img alt="SIEM" src="https://img.shields.io/badge/SIEM-Splunk-000000?logo=splunk" />
+  <img alt="Sources" src="https://img.shields.io/badge/Sources-4-blue" />
+  <img alt="Records" src="https://img.shields.io/badge/Sample-127%20log%20lines-2F855A" />
 </p>
 
 A small SOC investigation lab for pivoting across Apache access, Linux authentication, UFW firewall and application-error logs. The aim is to practise timeline reconstruction and distinguish security-relevant activity from routine application faults.
