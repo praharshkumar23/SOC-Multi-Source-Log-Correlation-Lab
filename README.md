@@ -26,12 +26,13 @@
 - [Lab Setup & Data Ingestion](#lab-setup-data-ingestion)
 - [Analysis Tasks & SPL Queries](#analysis-tasks-spl-queries)
 - [Attack Timeline Visualization](#attack-timeline-visualization)
-- [Extracted IOCs](#extracted-iocs)
+- [Scenario Indicators (Lab Data)](#scenario-indicators-lab-data)
 - [SOC Action Items](#soc-action-items)
 - [Key Findings](#key-findings)
 - [Skills Demonstrated](#skills-demonstrated)
 - [Future Enhancements](#future-enhancements)
 - [Beginner-Friendly Terms & Investigation Guide](#beginner-friendly-terms-investigation-guide)
+- [Related SOC Projects](#related-soc-projects)
 - [Maintainer & Learning Notes](#maintainer-learning-notes)
 
 ## 📌 Project Overview
@@ -110,7 +111,7 @@ index=soc_lab | stats count by source,sourcetype | sort -count
 ## 🔍 Analysis Tasks & SPL Queries
 
 ### 🔹 Task 1: Multi-Vector Attack Correlation
-**Detect IPs attacking web + SSH simultaneously**
+**Find scenario IPs with related evidence across web and SSH logs**
 
 ```spl
 index=soc_lab ("10.0.0.5" OR "10.0.0.6")
@@ -176,7 +177,7 @@ Review the HTTP 500 response and the application exception in the same time wind
 * **Identified two scenario source IPs** with activity spanning web and SSH logs.
 * **Correlated four log sources** to reconstruct a timeline and distinguish an application error from suspicious activity.
 * **Filtered false positives** (app errors vs security)
-* **Mapped MITRE ATT&CK** techniques accurately
+* **Mapped scenario activity** to relevant ATT&CK tactic and technique references
 * **Built lab correlation searches** for investigation practice
 
 ***
@@ -189,7 +190,7 @@ Review the HTTP 500 response and the application exception in the same time wind
 - **False positive analysis** + prioritization
 - **SIEM query development** (SPL, KQL)
 
-**Perfect for SOC L1, Threat Hunter, SIEM Engineer roles**
+**Relevant practice for SOC L1, threat hunting and SIEM investigation workflows**
 
 ***
 
