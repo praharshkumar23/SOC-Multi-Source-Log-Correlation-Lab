@@ -38,7 +38,7 @@
 
 This project demonstrates **multi-source log correlation** across **4 log types** (Apache Access, SSH Authentication, UFW Firewall, Java Application) to build **attack timelines** and extract **actionable IOCs** for SOC triage.
 
-**Real SOC Scenario:** Detect multi-vector attacks combining web reconnaissance → SSH brute force → automated firewall blocking (fail2ban).
+**Simulated SOC Scenario:** Detect multi-vector attacks combining web reconnaissance → SSH brute force → automated firewall blocking (fail2ban).
 
 **Key Attackers Identified:**
 ```
@@ -84,7 +84,7 @@ Master SOC skills including:
 
 ***
 
-> **Dataset scope:** The four committed sample files contain 127 non-empty log lines in total: 29 Apache access, 34 Linux authentication, 16 UFW firewall and 48 application-log lines. The IP addresses and attack sequence are scenario data for practising correlation, not observed activity from a production network.
+> **Dataset scope:** The four committed sample files contain 127 non-empty log lines: 29 Apache access, 34 Linux authentication, 16 UFW firewall and 48 application-log lines. The IP addresses and attack sequence are simulated scenario data, not observed activity from a production network. Source formats also differ, so field extraction must be validated before relying on normalised field names.
 
 ## ⚙️ Lab Setup & Data Ingestion
 
@@ -113,30 +113,32 @@ index=soc_lab | stats count by source,sourcetype | sort -count
 **Detect IPs attacking web + SSH simultaneously**
 
 ```spl
-index=soc_lab (source_ip IN ("10.0.0.5","10.0.0.6")) 
+index=soc_lab ("10.0.0.5" OR "10.0.0.6")
 | eval event_type=case(
-    match(_raw,"wp-login|admin"),"WEB_RECON",
-    match(_raw,"Failed password"),"SSH_BRUTE", 
-    match(_raw,"UFW.*REJECT|BLOCK"),"FIREWALL_BLOCK"
+    match(_raw,"wp-login|/admin"),"WEB_RECON",
+    match(_raw,"Failed password"),"SSH_BRUTE",
+    match(_raw,"UFW.*(REJECT|BLOCK)"),"FIREWALL_BLOCK",
+    true(),"OTHER"
 )
 | timechart span=1m count by event_type
 ```
 
 ### 🔹 Task 2: Attack Timeline (10:00-10:41)
 ```spl
-index=soc_lab 
-| where source_ip IN ("10.0.0.5","10.0.0.6")
+index=soc_lab ("10.0.0.5" OR "10.0.0.6")
 | eval time_str=strftime(_time,"%H:%M:%S")
-| table time_str,source_ip,event_type,status_code
-| sort _time
+| table _time time_str source sourcetype host _raw
+| sort 0 _time
 ```
 
 ### 🔹 Task 3: False Positive Filtering
 ```spl
-index=soc_lab status_code=500 
-| join type=inner timestamp [search index=soc_lab "NullPointerException"]
-| table source_ip, status_code, error_message
+index=soc_lab ("192.168.1.1" OR "NullPointerException")
+| sort 0 _time
+| table _time source sourcetype host _raw
 ```
+
+Review the HTTP 500 response and the application exception in the same time window. An exact `join` on a timestamp string is brittle here because the source logs use different timestamp formats and resolutions; inspect the adjacent events and confirm the host/request context.
 
 ***
 
@@ -149,30 +151,30 @@ index=soc_lab status_code=500
 10:15:27 → fail2ban → UFW REJECT port 22 → BLOCKED
 ```
 
-## 📊 Extracted IOCs
+## 📊 Scenario Indicators (Lab Data)
 
-| Threat Actor | IP | MITRE ATT&CK | TTPs | Status |
+| Scenario source | IP | ATT&CK reference | Observed lab activity | Scenario outcome |
 |--------------|----|--------------|------|--------|
-| Attacker 1 | 10.0.0.5 | **TA0007** | Admin recon + SSH | BLOCKED |
-| Attacker 2 | 10.0.0.6 | **T1110** | Recon + Brute Force | BLOCKED |
+| Scenario source 1 | 10.0.0.5 | **TA0007 — Discovery tactic** | Admin-path reconnaissance and SSH activity | UFW block appears in scenario logs |
+| Scenario source 2 | 10.0.0.6 | **T1110 — Brute Force technique** | Web reconnaissance and repeated SSH failures | UFW block appears in scenario logs |
 
 ***
 
 ## 🚨 SOC Action Items
 
 ```
-✅ HIGH: Block 10.0.0.5, 10.0.0.6 (permanent)
-✅ MED:  Monitor masscan scanner activity  
-✅ LOW:  Dev ticket for /api/v1/user/123 (500 error)
-✅ INFO: Normal user 192.168.1.4 workflow validated
+✅ HIGH: Preserve the relevant events and validate the source/host context before recommending a block.
+✅ MED: Review the scanner-like activity and check whether it is authorised.
+✅ LOW: Route the `/api/v1/user/123` application exception to the development owner.
+✅ INFO: Retain the normal `192.168.1.4` user workflow as a benign comparison.
 ```
 
 ***
 
 ## ✅ Key Findings
 
-* **Detected 2x multi-vector attackers** (web + SSH)
-* **Correlated 4x log sources** into attack timelines
+* **Identified two scenario source IPs** with activity spanning web and SSH logs.
+* **Correlated four log sources** to reconstruct a timeline and distinguish an application error from suspicious activity.
 * **Filtered false positives** (app errors vs security)
 * **Mapped MITRE ATT&CK** techniques accurately
 * **Built lab correlation searches** for investigation practice
@@ -235,12 +237,21 @@ index=soc_lab status_code=500
 4. Confirm whether firewall blocks or application errors occurred before or after the suspicious activity.
 5. Document the evidence and uncertainty. Do not treat a shared IP address alone as proof that all events belong to the same attacker.
 
-**Lab note:** The IPs and attack sequence in this project are scenario data. They demonstrate a correlation method, not activity from a real production network.
+**Lab note:** The IPs and attack sequence in this project are scenario data. They demonstrate a correlation method, not activity from a real production network. The 10.x addresses are private lab addresses, not public threat-intelligence indicators.
 
 
 ---
 
+## Related SOC Projects
+
+- [SSH Log Analysis with Splunk](https://github.com/praharshkumar23/SSH-Log-Analysis-using-Splunk) — focused authentication searches and brute-force triage.
+- [HTTP Log Analysis with Splunk](https://github.com/praharshkumar23/SSH-HTTP-Log-Analysis-using-Splunk) — web request, user-agent and URI investigation.
+- [DNS Threat Detection with Splunk](https://github.com/praharshkumar23/SOC-DNS-Threat-Detection-Splunk) — DNS query and response-code analysis.
+- [SOC Analyst Playbooks](https://github.com/praharshkumar23/soc-analyst-playbooks) — playbooks and documentation templates for writing up findings.
+
 ## Maintainer & Learning Notes
+
+Official references: [Splunk Search Reference](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference) · [MITRE ATT&CK](https://attack.mitre.org/).
 
 Maintained by **Praharsh Kumar** as part of an entry-level cybersecurity and technical learning portfolio. This README is written to help beginners understand the purpose of the project and the terms used in it.
 
